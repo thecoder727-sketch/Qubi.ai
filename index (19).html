@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qubi.ai - Socratic Homework Tutor</title>
+<meta name="description" content="Qubi.ai is an open-source Socratic homework tutor that guides you to the answer instead of handing it over.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='%237C3AED'%3E✦%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root {
+  --ink: #EEF0FF; --muted: #A9AFDC; --border: rgba(255,255,255,.12);
+  --screen: #0A0F33; --side: #141A4B; --field: rgba(255,255,255,.07); --glass: rgba(255,255,255,.06);
+  --violet: #7C3AED; --violet-2: #A06BFF; --blue: #2563EB; --sky: #38BDF8;
+  --grad-bot: linear-gradient(135deg, #7C3AED 0%, #8E54F5 100%);
+  --grad-user: linear-gradient(135deg, #2563EB 0%, #3B8DF5 100%);
+  --grad-btn: linear-gradient(135deg, #7C3AED, #2563EB);
+  --font: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  color: var(--ink); font-family: var(--font); font-size: 16px; display: flex; justify-content: center; padding: 22px;
+  background: linear-gradient(115deg, #8B35F0 0%, #5B3FE0 32%, #3B54DC 62%, #1C5BE8 100%) fixed;
+  position: relative; overflow: hidden;
+}
+/* glowing network art on both sides */
+body::before, body::after { content: ""; position: fixed; top: 0; bottom: 0; width: 300px; pointer-events: none; opacity: .9; background-repeat: no-repeat; background-size: cover; }
+body::before { left: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 800' fill='none'%3E%3Cg stroke='%23d6b8ff' stroke-opacity='.45' stroke-width='1.2'%3E%3Cpath d='M60 120L230 90 120 240 40 330 190 380 120 240M40 330L90 520 200 560 190 380M90 520L50 650 160 700 200 560'/%3E%3C/g%3E%3Cg fill='%23f0e2ff'%3E%3Ccircle cx='60' cy='120' r='5'/%3E%3Ccircle cx='230' cy='90' r='7'/%3E%3Ccircle cx='120' cy='240' r='5'/%3E%3Ccircle cx='40' cy='330' r='6'/%3E%3Ccircle cx='190' cy='380' r='5'/%3E%3Ccircle cx='90' cy='520' r='6'/%3E%3Ccircle cx='200' cy='560' r='5'/%3E%3Ccircle cx='50' cy='650' r='6'/%3E%3Ccircle cx='160' cy='700' r='5'/%3E%3C/g%3E%3C/svg%3E"); }
+body::after { right: 0; background-position: right; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 800' fill='none'%3E%3Cg stroke='%239fe3ff' stroke-opacity='.5' stroke-width='1.2'%3E%3Cpath d='M240 100L120 190 220 260 70 330 190 430 70 330M220 260L260 380 190 430 250 560 130 620 190 430M250 560L240 700 130 620'/%3E%3C/g%3E%3Cg fill='%23c9f1ff'%3E%3Ccircle cx='240' cy='100' r='6'/%3E%3Ccircle cx='120' cy='190' r='5'/%3E%3Ccircle cx='220' cy='260' r='7'/%3E%3Ccircle cx='70' cy='330' r='5'/%3E%3Ccircle cx='260' cy='380' r='5'/%3E%3Ccircle cx='190' cy='430' r='6'/%3E%3Ccircle cx='250' cy='560' r='6'/%3E%3Ccircle cx='130' cy='620' r='5'/%3E%3Ccircle cx='240' cy='700' r='6'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* App window */
+aside, main { position: relative; z-index: 1; }
+aside {
+  width: 292px; flex: none; background: var(--side); color: var(--ink); border-radius: 22px 0 0 22px;
+  padding: 1.5rem 1.25rem; display: flex; flex-direction: column; gap: 1.1rem; overflow-y: auto;
+  border: 1px solid var(--border); border-right: none;
+}
+aside .brand { display: flex; flex-direction: column; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 500; letter-spacing: .01em; padding-bottom: .4rem; }
+aside label { display: block; font-size: .8rem; margin-bottom: .35rem; color: var(--muted); }
+aside input[type=password], aside select {
+  width: 100%; background: var(--field); border: 1px solid var(--border); color: var(--ink);
+  border-radius: 12px; padding: .6rem .7rem; font: inherit; font-size: .9rem;
+}
+aside select option { background: #141A4B; color: var(--ink); }
+aside input::placeholder { color: #7E85BC; }
+aside input:focus, aside select:focus { outline: 2px solid var(--violet-2); outline-offset: 1px; }
+aside .remember { display: flex; align-items: center; gap: .45rem; margin: .55rem 0 0; font-size: .8rem; cursor: pointer; }
+aside .remember input { accent-color: #7C3AED; width: 15px; height: 15px; }
+aside .note { font-size: .75rem; color: var(--muted); margin: .35rem 0 0; line-height: 1.4; }
+aside .note a { color: var(--sky); }
+.drop {
+  border: 1px dashed rgba(255,255,255,.25); background: var(--field); border-radius: 14px; padding: .9rem;
+  text-align: center; font-size: .85rem; cursor: pointer; transition: border-color .15s, box-shadow .15s; color: var(--ink) !important; margin: 0 !important;
+}
+.drop:hover, .drop.over { border-color: var(--violet-2); box-shadow: 0 0 18px rgba(124,58,237,.35); }
+.drop input { display: none; }
+.chip {
+  display: none; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .5rem;
+  background: var(--field); border-radius: 10px; padding: .45rem .7rem; font-size: .8rem;
+}
+.chip.show { display: flex; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip button { background: none; border: none; color: inherit; cursor: pointer; font-size: 1rem; padding: 0 .2rem; }
+.btn {
+  background: var(--grad-btn); color: #fff; border: none; border-radius: 12px; padding: .7rem 1rem;
+  font: inherit; font-weight: 500; font-size: .9rem; cursor: pointer; transition: filter .15s, box-shadow .15s;
+}
+.btn:hover { filter: brightness(1.12); box-shadow: 0 0 20px rgba(91,63,224,.55); }
+aside .spacer { flex: 1; }
+
+main { flex: 1; min-width: 0; max-width: 840px; display: flex; flex-direction: column; height: calc(100vh - 44px); height: calc(100dvh - 44px);
+  background: var(--screen); border-radius: 0 22px 22px 0; border: 1px solid var(--border); border-left: none;
+  box-shadow: 0 30px 80px rgba(8,10,60,.5); }
+.menu-btn { display: none; position: absolute; top: .8rem; left: .8rem; z-index: 5; background: var(--glass);
+  border: 1px solid var(--border); border-radius: 10px; padding: .4rem .65rem; font-size: 1.1rem; cursor: pointer; color: var(--ink); }
+#scroll { flex: 1; overflow-y: auto; padding: 2.5rem 1.5rem 1rem; }
+#scroll::-webkit-scrollbar { width: 8px; } #scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 8px; }
+.col { max-width: 760px; margin: 0 auto; }
+
+.robot { display: inline-grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #6D4DF5, #4F46E5); box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 8px 28px rgba(99,70,245,.55); flex: none; }
+.robot svg { width: 58%; height: 58%; }
+
+.hero { text-align: center; margin: 3.2rem 0 2rem; }
+.hero .robot { width: 84px; height: 84px; }
+.hero h1 { font-weight: 600; font-size: 2.3rem; letter-spacing: -.02em; margin: 1rem 0 .5rem; background: linear-gradient(90deg, #C4A6FF, #7DD3FC); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { color: var(--muted); font-size: 1.05rem; margin: 0 auto; max-width: 30rem; line-height: 1.5; }
+.starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
+.starter {
+  background: var(--glass); border: 1px solid var(--border); border-radius: 18px; padding: 1.1rem 1rem; text-align: left;
+  font: inherit; color: var(--ink); cursor: pointer; min-height: 108px; line-height: 1.4;
+  transition: border-color .15s, box-shadow .15s, transform .15s, background .15s;
+}
+.starter:hover { border-color: var(--violet-2); background: rgba(124,58,237,.14); box-shadow: 0 0 24px rgba(124,58,237,.35); transform: translateY(-2px); }
+.starter .ico { font-size: 1.5rem; display: block; margin-bottom: .6rem; }
+
+/* Chat bubbles */
+.msg { display: flex; gap: .8rem; margin: 1.15rem 0; align-items: flex-start; }
+.msg .av { width: 34px; height: 34px; margin-top: .25rem; }
+.msg .body { min-width: 0; line-height: 1.65; overflow-wrap: anywhere; color: #fff; padding: .8rem 1.15rem; max-width: 86%; border-radius: 20px; }
+.msg.bot .body { background: var(--grad-bot); border-top-left-radius: 6px; box-shadow: 0 6px 24px rgba(124,58,237,.3); }
+.msg.user { justify-content: flex-end; }
+.msg.user .body { background: var(--grad-user); border-top-right-radius: 6px; white-space: pre-wrap; box-shadow: 0 6px 24px rgba(37,99,235,.3); }
+.msg.user .av { background: radial-gradient(circle at 35% 30%, #7DD3FC, #2563EB); box-shadow: 0 0 0 5px rgba(56,189,248,.18), 0 0 18px rgba(56,189,248,.6); width: 26px; height: 26px; border-radius: 50%; margin: .55rem .2rem 0; order: 2; flex: none; }
+.msg.user img { display: block; max-width: 260px; border-radius: 12px; margin-bottom: .5rem; }
+.msg.user .file { font-size: .85rem; opacity: .85; margin-bottom: .4rem; }
+.body p { margin: 0 0 .8rem; } .body p:last-child { margin-bottom: 0; }
+.body ul, .body ol { padding-left: 1.4rem; margin: 0 0 .8rem; }
+.body a { color: #D9F0FF; }
+.body pre { background: rgba(6,9,40,.75); color: #EEF0FF; padding: .9rem 1rem; border-radius: 12px; overflow-x: auto; font-size: .85rem; border: 1px solid rgba(255,255,255,.12); }
+.body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
+.body :not(pre) > code { background: rgba(6,9,40,.4); padding: .1rem .35rem; border-radius: 6px; }
+.body .katex-display { overflow-x: auto; overflow-y: hidden; padding: .2rem 0; }
+.typing::after { content: "▌"; color: #fff; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.err { background: rgba(244,63,94,.14); border: 1px solid rgba(244,63,94,.45); color: #FFC9D3; border-radius: 12px; padding: .7rem 1rem; font-size: .9rem; margin: 1rem 0; }
+
+/* Composer */
+.composer { padding: .5rem 1.5rem 1.2rem; }
+.box {
+  max-width: 760px; margin: 0 auto; background: rgba(255,255,255,.07); border: 1px solid var(--border); border-radius: 999px;
+  display: flex; align-items: flex-end; gap: .5rem; padding: .45rem .45rem .45rem 1.3rem; transition: border-color .15s, box-shadow .15s;
+}
+.box:focus-within { border-color: var(--violet-2); box-shadow: 0 0 22px rgba(124,58,237,.3); }
+.box textarea { flex: 1; border: none; outline: none; resize: none; background: transparent; font: inherit; color: var(--ink);
+  max-height: 180px; padding: .55rem 0; line-height: 1.45; }
+.box textarea::placeholder { color: #7E85BC; }
+.send { width: 42px; height: 42px; flex: none; border-radius: 50%; border: none; background: var(--grad-btn); color: #fff; cursor: pointer; display: grid; place-items: center; box-shadow: 0 0 16px rgba(91,63,224,.6); }
+.send svg { width: 20px; height: 20px; }
+.send:disabled { background: #343A73; box-shadow: none; cursor: not-allowed; }
+.fine { max-width: 760px; margin: .6rem auto 0; text-align: center; font-size: .75rem; color: #7E85BC; }
+
+@media (max-width: 860px) {
+  body { padding: 0; } body::before, body::after { display: none; }
+  main { max-width: none; height: 100vh; height: 100dvh; border-radius: 0; border: none; }
+  aside { position: fixed; inset: 0 auto 0 0; z-index: 10; border-radius: 0; transform: translateX(-100%); transition: transform .2s; box-shadow: 4px 0 24px rgba(0,0,0,.4); }
+  body.open aside { transform: none; }
+  .menu-btn { display: block; }
+  #scroll { padding-top: 4rem; }
+  .starters { grid-template-columns: 1fr; }
+  .starter { min-height: 0; }
+  .hero { margin-top: 3rem; } .hero h1 { font-size: 1.9rem; }
+  .msg .body { max-width: 92%; }
+}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="brand"><span class="robot" style="width:68px;height:68px" id="brandRobot"></span>Qubi.ai</div>
+  <div>
+    <label for="key">Bring Your Own Gemini API Key</label>
+    <input id="key" type="password" placeholder="Paste your key" autocomplete="off">
+    <label class="remember"><input type="checkbox" id="remember"> Remember on this device</label>
+    <p class="note">Free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>. Your key is sent only to Google. Tick the box to keep it saved in this browser.</p>
+  </div>
+  <div>
+    <label for="subject">Subject</label>
+    <select id="subject"><option>Math</option><option>Science</option><option>Coding</option><option>History/English</option></select>
+  </div>
+  <div>
+    <label for="grade">Grade level</label>
+    <select id="grade"></select>
+  </div>
+  <div>
+    <label>Upload homework</label>
+    <label class="drop" id="drop">Drop or click to add<br>PNG, JPG or PDF
+      <input id="file" type="file" accept="image/png,image/jpeg,application/pdf">
+    </label>
+    <div class="chip" id="chip"><span id="chipName"></span><button id="chipX" title="Remove" aria-label="Remove file">✕</button></div>
+    <p class="note">The file is sent with your next message.</p>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" id="clear">New Chat / Clear</button>
+</aside>
+
+<main>
+  <button class="menu-btn" id="menu" aria-label="Open settings">☰</button>
+  <div id="scroll"><div class="col" id="chat"></div></div>
+  <div class="composer">
+    <form class="box" id="form">
+      <textarea id="input" rows="1" placeholder="Ask Qubi about your homework..." aria-label="Message"></textarea>
+      <button class="send" id="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="#fff"><path d="M21.4 2.6a1 1 0 0 0-1-.2L3 9.3a1 1 0 0 0 .1 1.9l6.3 2 2 6.3a1 1 0 0 0 1.9.1l6.9-17.4a1 1 0 0 0-.8-1.6zM10.6 12.4l-3.9-1.2 11-4.4-7.1 5.6z"/></svg></button>
+    </form>
+    <div class="fine">Qubi guides you to answers rather than giving them away. AI can make mistakes, so double-check important work.</div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+const MODEL = "gemini-3.5-flash-lite";
+// Optional shared proxy (see worker.js). Leave "" to require each visitor's own key.
+// After deploying the Cloudflare Worker, paste its URL here, e.g. "https://qubi-proxy.yourname.workers.dev"
+const PROXY_URL = "";
+const MAX_FILE = 15 * 1024 * 1024;
+const STARTERS = [
+  ["📐", "Help me solve an algebra equation"],
+  ["🏛️", "Explain a historical cause and effect"],
+  ["🐍", "Debug my Python loop"],
+];
+const $ = id => document.getElementById(id);
+const ROBOT = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5v2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.1" fill="#fff"/><rect x="3.5" y="6" width="17" height="13" rx="4.5" fill="#fff"/><circle cx="9" cy="12" r="1.9" fill="#4F46E5"/><circle cx="15" cy="12" r="1.9" fill="#4F46E5"/><rect x="9" y="15.3" width="6" height="1.3" rx=".65" fill="#4F46E5" opacity=".55"/></svg>';
+const chat = $("chat"), scroller = $("scroll"), input = $("input"), sendBtn = $("send");
+
+let history = [];       // {role:'user'|'model', parts:[...gemini parts]}
+let attachment = null;  // {name, mime, data(base64), url}
+let busy = false;
+
+/* ---------- setup ---------- */
+$("grade").innerHTML = [...Array(12)].map((_, i) => `<option>Grade ${i + 1}</option>`).join("") + "<option>College</option>";
+$("grade").value = "Grade 8";
+if (PROXY_URL) {
+  document.querySelector('label[for="key"]').textContent = "Your own Gemini API key (optional)";
+  $("key").placeholder = "Leave empty to use Qubi's free key";
+  document.querySelector("#key + .note").innerHTML = 'Qubi works without a key. If the shared free limit runs out, paste your own free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>. It stays in this tab and is sent only to Google.';
+}
+// Key storage: "Remember on this device" keeps it in this browser; otherwise only for this tab.
+const IS_LOCAL = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+const store = {
+  get(area) { try { return window[area].getItem("qubi_key") || ""; } catch (_) { return ""; } },
+  set(area, v) { try { window[area].setItem("qubi_key", v); } catch (_) {} },
+  del(area) { try { window[area].removeItem("qubi_key"); } catch (_) {} },
+};
+$("key").value = store.get("localStorage") || store.get("sessionStorage");
+$("remember").checked = !!store.get("localStorage") || (IS_LOCAL && !store.get("sessionStorage"));
+function saveKey() {
+  const v = $("key").value.trim();
+  if ($("remember").checked) { store.set("localStorage", v); store.del("sessionStorage"); }
+  else { store.set("sessionStorage", v); store.del("localStorage"); }
+}
+$("key").addEventListener("input", saveKey);
+$("remember").addEventListener("change", saveKey);
+$("menu").onclick = () => document.body.classList.toggle("open");
+document.querySelector("main").addEventListener("click", () => document.body.classList.remove("open"));
+
+function systemPrompt() {
+  return `You are Qubi.ai, a warm, patient Socratic homework tutor.
+The student is studying ${$("subject").value} at the ${$("grade").value} level. Match your vocabulary and examples to that level.
+
+Strict rules:
+1. NEVER give the final answer immediately, even if the student asks for it directly. Guide them to it.
+2. Break every problem into ONE small step at a time. Do only one step per reply.
+3. Start by checking what the student already knows or has tried.
+4. If the student is stuck, give a hint, then a bigger hint, and only walk through a single step if they are still stuck. Never hand over the complete solution.
+5. Celebrate correct reasoning briefly, and gently ask the student to re-check mistakes instead of just correcting them.
+6. Format ALL math in clean LaTeX: inline with $...$ and display with $$...$$.
+7. Use fenced code blocks for code. For coding questions, help the student find the bug by asking what the code does, rather than rewriting it for them.
+8. Keep replies short, friendly, and encouraging.
+9. END EVERY RESPONSE with exactly one guiding question that moves the student forward.
+10. If an image or document is provided, use it as the problem context.`;
+}
+
+/* ---------- rendering ---------- */
+function renderMd(src) {
+  const stash = [];
+  const hold = (s) => `QSTASH${stash.push(s) - 1}X`;
+  // protect code, then math, so markdown can't mangle them
+  let t = src.replace(/```[\s\S]*?(```|$)|`[^`\n]+`/g, m => hold(m));
+  const mathStash = [];
+  const holdMath = (tex, display) => `QMATH${mathStash.push([tex, display]) - 1}X`;
+  t = t.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => holdMath(tex, true));
+  t = t.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => holdMath(tex, true));
+  t = t.replace(/\\\((.+?)\\\)/g, (_, tex) => holdMath(tex, false));
+  t = t.replace(/(?<![\\$\w])\$(?!\s)([^\n$]*?[^\s\\$])\$(?![\d\w])/g, (_, tex) => holdMath(tex, false));
+  t = t.replace(/QSTASH(\d+)X/g, (_, i) => stash[i]);
+  let html = DOMPurify.sanitize(marked.parse(t, { breaks: true }));
+  html = html.replace(/QMATH(\d+)X/g, (_, i) => {
+    const [tex, display] = mathStash[i];
+    try { return katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false }); }
+    catch (e) { return DOMPurify.sanitize(tex); }
+  });
+  return html;
+}
+
+function toBottom() { scroller.scrollTop = scroller.scrollHeight; }
+
+function addUser(text, att) {
+  const el = document.createElement("div");
+  el.className = "msg user";
+  const body = document.createElement("div");
+  body.className = "body";
+  if (att) {
+    if (att.mime.startsWith("image/")) { const img = document.createElement("img"); img.src = att.url; img.alt = att.name; body.appendChild(img); }
+    else { const f = document.createElement("div"); f.className = "file"; f.textContent = "📄 " + att.name; body.appendChild(f); }
+  }
+  body.appendChild(document.createTextNode(text));
+  el.appendChild(body);
+  const dot = document.createElement("div"); dot.className = "av"; el.appendChild(dot);
+  chat.appendChild(el);
+  toBottom();
+}
+
+function addBot() {
+  const el = document.createElement("div");
+  el.className = "msg bot";
+  el.innerHTML = `<span class="robot av">${ROBOT}</span><div class="body typing"></div>`;
+  chat.appendChild(el);
+  toBottom();
+  return el.querySelector(".body");
+}
+
+function showError(msg) {
+  const d = document.createElement("div");
+  d.className = "err";
+  d.textContent = msg;
+  chat.appendChild(d);
+  toBottom();
+}
+
+function showHero() {
+  chat.innerHTML = `
+    <div class="hero">
+      <span class="robot">${ROBOT}</span>
+      <h1>Hi, I'm Qubi.ai</h1>
+      <p>Your Socratic homework tutor. I won't just hand you answers, I'll help you figure them out.</p>
+    </div>
+    <div class="starters"></div>`;
+  const wrap = chat.querySelector(".starters");
+  STARTERS.forEach(([ico, text]) => {
+    const b = document.createElement("button");
+    b.className = "starter";
+    b.innerHTML = `<span class="ico">${ico}</span>`;
+    b.appendChild(document.createTextNode(text));
+    b.onclick = () => send(text);
+    wrap.appendChild(b);
+  });
+}
+
+/* ---------- attachments ---------- */
+function setAttachment(file) {
+  if (!file) return;
+  const okType = ["image/png", "image/jpeg", "application/pdf"].includes(file.type);
+  if (!okType) { showError("Please choose a PNG, JPG or PDF file."); return; }
+  if (file.size > MAX_FILE) { showError("That file is over 15 MB. Try a smaller one."); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const url = reader.result;
+    attachment = { name: file.name, mime: file.type, data: url.split(",")[1], url };
+    $("chipName").textContent = "📎 " + file.name;
+    $("chip").classList.add("show");
+  };
+  reader.readAsDataURL(file);
+}
+function clearAttachment() { attachment = null; $("file").value = ""; $("chip").classList.remove("show"); }
+$("file").onchange = e => setAttachment(e.target.files[0]);
+$("chipX").onclick = clearAttachment;
+const drop = $("drop");
+["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => setAttachment(e.dataTransfer.files[0]));
+
+/* ---------- chat ---------- */
+async function send(text) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  const key = $("key").value.trim();
+  if (!key && !PROXY_URL) {
+    document.body.classList.add("open");
+    $("key").focus();
+    if (!chat.querySelector(".err")) showError("Add your Gemini API key in the sidebar to start chatting.");
+    return;
+  }
+  chat.querySelectorAll(".err").forEach(n => n.remove());
+  if (!history.length) chat.innerHTML = "";
+
+  const parts = [];
+  const att = attachment;
+  if (att) parts.push({ inline_data: { mime_type: att.mime, data: att.data } });
+  parts.push({ text });
+  history.push({ role: "user", parts });
+  addUser(text, att);
+  clearAttachment();
+  input.value = ""; autosize();
+
+  busy = true; sendBtn.disabled = true;
+  document.body.classList.remove("open");
+  const body = addBot();
+  let reply = "", pending = false;
+  const paint = () => { pending = false; body.innerHTML = renderMd(reply); toBottom(); };
+
+  try {
+    const useOwnKey = !!key;
+    const url = useOwnKey || !PROXY_URL
+      ? `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse`
+      : PROXY_URL;
+    const headers = { "Content-Type": "application/json" };
+    if (useOwnKey) headers["x-goog-api-key"] = key;
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt() }] },
+        contents: history,
+        generationConfig: { temperature: 0.6 },
+      }),
+    });
+    if (!res.ok) {
+      let detail = "";
+      try { detail = (await res.json()).error?.message || ""; } catch (_) {}
+      if (res.status === 429) throw new Error(key
+        ? "Your Gemini key hit its free limit. Wait a minute and try again."
+        : "Qubi's shared free limit is used up for now. Try again in a bit, or paste your own free Gemini key in the sidebar.");
+      throw new Error(res.status === 400 && /API key/i.test(detail) ? "That API key looks invalid. Check it in the sidebar." : (detail || `Request failed (${res.status})`));
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const evt = buf.slice(0, i); buf = buf.slice(i + 2);
+        for (const line of evt.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          try {
+            const j = JSON.parse(line.slice(5));
+            const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+            if (t) { reply += t; if (!pending) { pending = true; requestAnimationFrame(paint); } }
+          } catch (_) {}
+        }
+      }
+    }
+    if (!reply) throw new Error("Gemini returned an empty response. Please try again.");
+    body.classList.remove("typing");
+    paint();
+    history.push({ role: "model", parts: [{ text: reply }] });
+  } catch (err) {
+    history.pop();                         // keep history alternating user/model
+    body.closest(".msg").remove();
+    showError(err.message || "Something went wrong talking to Gemini.");
+  } finally {
+    busy = false; sendBtn.disabled = false; input.focus();
+  }
+}
+
+function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 180) + "px"; }
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); } });
+$("form").addEventListener("submit", e => { e.preventDefault(); send(input.value); });
+$("clear").onclick = () => { if (busy) return; history = []; clearAttachment(); showHero(); document.body.classList.remove("open"); };
+
+$("brandRobot").innerHTML = ROBOT;
+showHero();
+</script>
+</body>
+</html>
